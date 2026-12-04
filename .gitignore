@@ -1,0 +1,5 @@
+# Fichiers générés : on garde le script, pas les 10 000 lignes dans Git.
+data/raw/*.csv
+__pycache__/
+*.pyc
+.venv/
