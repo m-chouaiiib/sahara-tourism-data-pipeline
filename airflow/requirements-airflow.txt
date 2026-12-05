@@ -1,0 +1,7 @@
+# Dependances Python installees dans les conteneurs Airflow (etape 5).
+# Elles sont installees au demarrage via _PIP_ADDITIONAL_REQUIREMENTS
+# dans airflow/docker-compose.airflow.yml : garder les deux listes
+# identiques. Versions figees comme dans requirements.txt (projet).
+faker==37.1.0
+psycopg[binary]==3.3.9
+dbt-postgres==1.8.0

@@ -29,6 +29,14 @@ python scripts/load_bronze.py
 
 This creates the schema `bronze` with `raw_bookings` (10,000 rows) and `raw_weather` (337 rows), exactly as they are in the CSVs — no cleaning yet, that is dbt's job in step 4. Check first without touching the database with `python scripts/load_bronze.py --dry-run`. The password in `.env` is for local dev only.
 
+Step 5 — orchestrate the daily run with Airflow:
+
+```bash
+docker compose -f docker-compose.yml -f airflow/docker-compose.airflow.yml up -d
+```
+
+Airflow runs the DAG `sahara_tourism_pipeline` once a day: regenerate bookings → fetch weather → load Bronze → `dbt build`. Open the UI at http://localhost:8080 (admin / admin), unpause the DAG or trigger it by hand. Details in `airflow/README.md`. Airflow is the heaviest piece — the pipeline also works by hand without it (steps 1 to 4).
+
 ## Project structure
 
 ```
@@ -41,6 +49,7 @@ sahara-tourism-data-pipeline/
 ├── .env.example               # Step 3: database connection (copy to .env)
 ├── data/raw/                  # Generated files (gitignored)
 ├── dbt/                       # Step 4: dbt models (Silver & Gold)
+├── airflow/                   # Step 5: Airflow DAG + compose
 └── README.md
 ```
 

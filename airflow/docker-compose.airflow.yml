@@ -1,0 +1,90 @@
+# Airflow pour le pipeline Sahara Tourism (etape 5).
+# Fichier SEPARE : ne pas modifier docker-compose.yml (etape 3).
+#
+# Lancer depuis la racine du projet (voir airflow/README.md) :
+#   docker compose -f docker-compose.yml -f airflow/docker-compose.airflow.yml up -d
+#
+# Les deux fichiers partagent le meme reseau Docker, donc la base de
+# donnees Sahara (service "db" dans docker-compose.yml) est joignable
+# depuis Airflow sous le nom d'hote "db". La base Airflow (metadonnees)
+# est separee : service "airflow-db", pour ne pas melanger les donnees
+# du projet avec celles d'Airflow.
+#
+# LocalExecutor : un seul scheduler, pas de Celery ni de Redis.
+# C'est le choix le plus leger, il suffit pour un DAG quotidien.
+# Les dependances Python (faker, psycopg, dbt) sont installees au
+# demarrage via _PIP_ADDITIONAL_REQUIREMENTS (voir requirements-airflow.txt).
+
+x-airflow-common:
+  &airflow-common
+  image: apache/airflow:2.9.3
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow_dev@airflow-db:5432/airflow
+    # Cle Fernet pour le dev local uniquement. La changer si ce projet
+    # quitte un jour ton PC.
+    AIRFLOW__CORE__FERNET_KEY: "MgRi6ccx1kGIlECBCcgJk9a2qnD9-3jOAoxL3MdXUaU="
+    # URL de la base Sahara, vue depuis les conteneurs Airflow.
+    DATABASE_URL: postgresql://sahara:sahara_dev@db:5432/sahara
+    _PIP_ADDITIONAL_REQUIREMENTS: "faker==37.1.0 psycopg[binary]==3.3.9 dbt-postgres==1.8.0"
+  volumes:
+    - ../scripts:/opt/airflow/scripts
+    - ../data:/opt/airflow/data
+    - ../dbt:/opt/airflow/dbt
+    - ./dags:/opt/airflow/dags
+    - airflow-logs:/opt/airflow/logs
+  depends_on:
+    db:
+      condition: service_healthy
+    airflow-db:
+      condition: service_healthy
+
+services:
+  airflow-db:
+    image: postgres:16-alpine
+    container_name: sahara-airflow-db
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow_dev
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  airflow-init:
+    <<: *airflow-common
+    container_name: sahara-airflow-init
+    # Cree les tables Airflow puis le compte admin (admin / admin).
+    # Ne reste pas en cours d'execution : il s'arrete tout seul.
+    command: >
+      bash -c "airflow db migrate && airflow users create
+      --username admin --password admin
+      --firstname Mohamed --lastname Chouaib
+      --role Admin --email m.chouaib.mohamed@gmail.com || true"
+
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: sahara-airflow-webserver
+    command: webserver
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: sahara-airflow-scheduler
+    command: scheduler
+
+volumes:
+  airflow-db-data:
+  airflow-logs:
