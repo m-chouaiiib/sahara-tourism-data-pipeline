@@ -1,0 +1,6 @@
+# Profil reel (avec le mot de passe) : jamais sur GitHub.
+profiles.yml
+# Fichiers generes par dbt.
+target/
+dbt_packages/
+logs/

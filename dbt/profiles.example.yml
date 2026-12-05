@@ -1,0 +1,18 @@
+# Exemple de profil dbt (connexion PostgreSQL).
+# Copier ce fichier en profiles.yml, dans ce meme dossier :
+#   cp profiles.example.yml profiles.yml
+# profiles.yml n'est jamais pousse sur GitHub (voir .gitignore).
+# Les valeurs sont celles du .env.example du projet (base locale, dev only).
+
+sahara_tourism:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      port: 5432
+      user: sahara
+      password: sahara_dev
+      dbname: sahara
+      schema: sahara
+      threads: 4

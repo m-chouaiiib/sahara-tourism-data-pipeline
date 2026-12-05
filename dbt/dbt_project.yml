@@ -1,0 +1,25 @@
+# Projet dbt du pipeline Sahara Tourism (etape 4).
+# Silver (staging) : nettoyage leger des tables Bronze.
+# Gold (marts) : schema en etoile pour l'analyse.
+# Lancer avec : dbt build  (voir README.md dans ce dossier).
+
+name: sahara_tourism
+version: 1.0.0
+config-version: 2
+
+profile: sahara_tourism
+
+model-paths: ["models"]
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  sahara_tourism:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts

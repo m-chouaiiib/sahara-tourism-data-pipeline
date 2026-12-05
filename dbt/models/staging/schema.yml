@@ -1,0 +1,46 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Donnees brutes chargees par scripts/load_bronze.py (etape 3).
+    schema: bronze
+    tables:
+      - name: raw_bookings
+        description: Les 10 000 reservations synthetiques, telles quelles.
+      - name: raw_weather
+        description: La meteo quotidienne Open-Meteo de M'Hamid El Ghizlane.
+
+models:
+  - name: stg_bookings
+    description: Reservations nettoyees (Silver). Une ligne par reservation.
+    columns:
+      - name: booking_id
+        description: Identifiant unique de la reservation (BKG-00001, ...).
+        tests:
+          - unique
+          - not_null
+      - name: date_reservation
+        tests:
+          - not_null
+      - name: date_depart
+        description: Date de depart du circuit. C'est la date de la table de faits.
+        tests:
+          - not_null
+      - name: circuit
+        tests:
+          - not_null
+      - name: statut
+        description: Statut stocke sans accent dans la source.
+        tests:
+          - accepted_values:
+              values: ['Confirmee', 'Annulee', 'En attente']
+          - not_null
+
+  - name: stg_weather
+    description: Meteo quotidienne nettoyee (Silver). Une ligne par jour observe.
+    columns:
+      - name: date_meteo
+        description: Jour de la mesure meteo.
+        tests:
+          - unique
+          - not_null

@@ -1,0 +1,4 @@
+# Dependances dbt (etape 4).
+# Version figee : dbt-postgres 1.8.0, la meme que le DAG Airflow (etape 5).
+# Ne pas monter la version sans changer aussi le DAG.
+dbt-postgres==1.8.0

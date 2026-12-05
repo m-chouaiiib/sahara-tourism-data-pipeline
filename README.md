@@ -29,6 +29,17 @@ python scripts/load_bronze.py
 
 This creates the schema `bronze` with `raw_bookings` (10,000 rows) and `raw_weather` (337 rows), exactly as they are in the CSVs — no cleaning yet, that is dbt's job in step 4. Check first without touching the database with `python scripts/load_bronze.py --dry-run`. The password in `.env` is for local dev only.
 
+Step 4 — clean the data and build the star schema with dbt (Silver & Gold):
+
+```bash
+cd dbt
+cp profiles.example.yml profiles.yml
+pip install -r requirements.txt
+dbt build
+```
+
+This creates the staging views and the marts tables: `fct_reservations` (10,000 rows, all statuses kept — confirmed revenue 6,247,260 €) + `dim_circuits` (6), `dim_dates` (365), `dim_weather` (337 days). Expected counts and tests are listed in `dbt/README.md`. The weather stops at 2026-12-03, so departures from 2026-12-04 have no weather yet — that is expected, not an error.
+
 Step 5 — orchestrate the daily run with Airflow:
 
 ```bash

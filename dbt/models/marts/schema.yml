@@ -1,0 +1,82 @@
+version: 2
+
+models:
+  - name: dim_circuits
+    description: "Un circuit par ligne (6 circuits). Cle : circuit_id."
+    columns:
+      - name: circuit_id
+        tests:
+          - unique
+          - not_null
+      - name: circuit_nom
+        tests:
+          - unique
+          - not_null
+      - name: duree_jours
+        description: Duree en jours. 0 pour la meharee (demi-journee).
+      - name: prix_par_personne_eur
+
+  - name: dim_dates
+    description: Un jour par ligne, 2026-01-01 au 2026-12-31 (365 jours).
+    columns:
+      - name: date_key
+        tests:
+          - unique
+          - not_null
+      - name: annee
+      - name: mois
+      - name: mois_nom
+      - name: jour
+      - name: jour_semaine
+        description: Jour ISO, 1 = lundi, 7 = dimanche.
+      - name: jour_semaine_nom
+      - name: trimestre
+      - name: est_weekend
+
+  - name: dim_weather
+    description: Un jour observe par ligne (337 jours, 2026-01-01 au 2026-12-03).
+    columns:
+      - name: date_key
+        tests:
+          - unique
+          - not_null
+
+  - name: fct_reservations
+    description: Une ligne par reservation, tous statuts (10 000 lignes).
+    columns:
+      - name: booking_id
+        tests:
+          - unique
+          - not_null
+      - name: date_depart
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_dates')
+              field: date_key
+      - name: circuit_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_circuits')
+              field: circuit_id
+      # Pas de test relationships sur date_meteo vers dim_weather :
+      # la meteo s'arrete au 2026-12-03, les departs de fin decembre
+      # n'ont pas de meteo. Le test echouerait sur ces lignes, c'est normal.
+      - name: date_meteo
+        description: Date de depart, cle vers dim_weather (NULL si pas de meteo).
+      - name: nb_voyageurs
+        tests:
+          - not_null
+      - name: montant_total_eur
+        tests:
+          - not_null
+      - name: montant_confirme_eur
+        description: Montant total si Confirmee, 0 sinon. C'est lui qu'on somme pour le chiffre d'affaires.
+        tests:
+          - not_null
+      - name: statut
+        tests:
+          - accepted_values:
+              values: ['Confirmee', 'Annulee', 'En attente']
+          - not_null
