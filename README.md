@@ -19,15 +19,28 @@ python scripts/fetch_weather.py
 
 Output: `data/raw/bookings.csv` (10,000 rows) and `data/raw/weather.csv` (337 days, 2026-01-01 → 2026-12-03, M'Hamid El Ghizlane). The CSVs are gitignored — only the scripts go to GitHub.
 
+Step 3 — load the raw data into PostgreSQL (Bronze layer):
+
+```bash
+cp .env.example .env
+docker compose up -d
+python scripts/load_bronze.py
+```
+
+This creates the schema `bronze` with `raw_bookings` (10,000 rows) and `raw_weather` (337 rows), exactly as they are in the CSVs — no cleaning yet, that is dbt's job in step 4. Check first without touching the database with `python scripts/load_bronze.py --dry-run`. The password in `.env` is for local dev only.
+
 ## Project structure
 
 ```
 sahara-tourism-data-pipeline/
 ├── scripts/
 │   ├── generate_bookings.py   # Step 1: synthetic bookings (Faker)
-│   └── fetch_weather.py       # Step 2: Open-Meteo weather history
+│   ├── fetch_weather.py       # Step 2: Open-Meteo weather history
+│   └── load_bronze.py         # Step 3: load raw CSVs into PostgreSQL (Bronze)
+├── docker-compose.yml         # Step 3: local PostgreSQL 16
+├── .env.example               # Step 3: database connection (copy to .env)
 ├── data/raw/                  # Generated files (gitignored)
-├── dbt/                       # Step 3: dbt models (Silver & Gold)
+├── dbt/                       # Step 4: dbt models (Silver & Gold)
 └── README.md
 ```
 

@@ -1,0 +1,25 @@
+# PostgreSQL locale pour le projet Sahara Tourism (couche Bronze).
+# Usage : docker compose up -d
+#        python scripts/load_bronze.py
+# Arret : docker compose down        (les donnees restent dans le volume)
+# Reset : docker compose down -v     (efface les donnees, a refaire le load)
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sahara-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sahara}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sahara_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-sahara}
+    ports:
+      - "5432:5432"
+    volumes:
+      - sahara-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sahara} -d ${POSTGRES_DB:-sahara}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  sahara-data:
